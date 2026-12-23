@@ -72,6 +72,8 @@ if tips:
 if presets:
     story.append(Paragraph("Factory presets", H2)); story.append(Paragraph(esc(", ".join("%s (%s)" % p for p in presets)), B))
 story += [Paragraph("Under the hood", H2)] + [Paragraph("&bull; " + esc(t), B) for t in X["deep"]]
+story.append(Paragraph("About and updates", H2))
+for t in bullets("About and updates"): story.append(Paragraph("&bull; " + esc(t), B))
 story.append(Paragraph("Install, remove and your saved presets", H2))
 for t in bullets("Install"): story.append(Paragraph("&bull; " + esc(t), B))
 

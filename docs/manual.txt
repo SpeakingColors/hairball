@@ -20,6 +20,12 @@ This is a test build: it is not tuned by ear yet, and some numbers (for example 
 - If it gets harsh: lower High in Thicken, or turn Drive down before Fuzz.
 - Keep the Limiter on while you experiment, the Colour stages can get loud.
 
+# About and updates
+- The About & Support window has two buttons for updates and the source code.
+- Open Studio 87 Gear Updater: opens Studio 87 Gear Updater to check this plugin for updates. Nothing is sent anywhere. If it is not installed, the GitHub page opens instead and a one-line note tells you so.
+- Open on GitHub: opens this plugin's home page on GitHub in your browser. Nothing is sent by the plugin.
+- Get Studio 87 Gear Updater from github.com/SpeakingColors/gearupdater/releases.
+
 # Install
 - Windows: run Hairball-Setup.exe. To remove it use Settings, Apps, Hairball. The uninstaller asks whether to also delete your saved presets.
 - macOS: open Hairball-macOS.pkg. To remove it run "Uninstall Hairball" from the Applications folder; it asks whether to also delete your saved presets.
