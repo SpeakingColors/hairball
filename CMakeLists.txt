@@ -24,7 +24,7 @@ if(HAIRBALL_BUILD_PLUGIN)
   if(HAIRBALL_CATUI_DIR)
     add_subdirectory(${HAIRBALL_CATUI_DIR} cat_ui)
   else()
-    FetchContent_Declare(cat_ui GIT_REPOSITORY https://github.com/SpeakingColors/cat-ui GIT_TAG 7d72ca7449234157989d76eb544775c067788872)
+    FetchContent_Declare(cat_ui GIT_REPOSITORY https://github.com/SpeakingColors/cat-ui GIT_TAG 70a235c3f3f776b9c88fdafc9f8453554aae7de2)
     FetchContent_MakeAvailable(cat_ui)
   endif()
 
