@@ -1,6 +1,7 @@
 // Interface parts that follow the approved mockup (docs/mockups/Hairball.html). Everything is drawn in a fixed design space
 // (hb::layout::W x H, generated from the mockup by tools/gen_layout.js); the editor scales it to the window.
 #pragma once
+#include "S87Ui.h"
 #include <juce_audio_utils/juce_audio_utils.h>
 #include <map>
 #include <set>
@@ -23,9 +24,9 @@ namespace col
 inline Rectangle<int> rc (const L::R& r) { return { r.x, r.y, r.w, r.h }; }
 inline Font labelFont (float h, bool bold = false, float tracking = 0.04f)
 {
-    return Font (FontOptions (h).withName (Font::getDefaultSansSerifFontName()).withStyle (bold ? "Bold" : "Regular").withHorizontalScale (0.86f).withKerningFactor (tracking));
+    return s87::words (h, bold, tracking);
 }
-inline Font monoFont (float h) { return Font (FontOptions (h).withName (Font::getDefaultMonospacedFontName()).withStyle ("Regular")); }
+inline Font monoFont (float h) { return s87::numbers (h); }
 
 inline Colour groupColour (const String& g)
 {
@@ -420,8 +421,8 @@ public:
         g.setColour (col::field); g.fillRect (x1, 2.0f, bw, h - 17.0f); g.fillRect (x2, 2.0f, bw, h - 17.0f);
         g.setFont (monoFont (10.0f));
         for (int db : { 0, -6, -12, -24, -36, -48, -60 }) { const float y = dbY ((float) db); g.setColour (col::dim); g.drawText (String (db), 0, (int) y - 6, 26, 12, Justification::right, false); g.setColour (col::grid); g.drawHorizontalLine ((int) y, 28.0f, x2 + bw + 3); }
-        ColourGradient grad (Colour (0xff00d4ff), 0, dbY (-60), Colour (0xffff1383), 0, dbY (0), false);
-        grad.addColour (0.70, Colour (0xff1ea7ff)); grad.addColour (0.74, Colour (0xffa43dff)); grad.addColour (0.91, Colour (0xffb43dff)); grad.addColour (0.94, Colour (0xffff1383));
+        ColourGradient grad (Colour (0xff6cc9f5), 0, dbY (-60), Colour (0xffff1383), 0, dbY (0), false);      // blue to -12 dB, purple to 0 dB, pink at 0 dB
+        grad.addColour (0.795, Colour (0xff6cc9f5)); grad.addColour (0.805, Colour (0xffa43dff)); grad.addColour (0.985, Colour (0xffa43dff)); grad.addColour (0.995, Colour (0xffff1383));
         auto bar = [&] (float x, float pk, float rm, float hold)
         {
             const float yP = dbY (toDb (pk)), yR = dbY (toDb (rm)), bottom = h - 15.0f;
@@ -496,7 +497,7 @@ public:
         }
         else
         {
-            g.setColour (col::dim); g.setFont (Font (FontOptions (14.0f)));
+            g.setColour (col::dim); g.setFont (s87::words (14.0f));
             const String miss = proc.missingSample();
             g.drawText (fx ? "Waiting for audio" : (miss.isNotEmpty() ? "Sound file not found: " + miss : "No sound loaded"), getLocalBounds(), Justification::centred, false);
         }

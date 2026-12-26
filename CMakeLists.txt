@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22)
-project(Hairball VERSION 0.1.2 LANGUAGES C CXX)
+project(Hairball VERSION 0.1.3 LANGUAGES C CXX)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
@@ -30,8 +30,11 @@ if(HAIRBALL_BUILD_PLUGIN)
 
   # Two plugins from the same code. Hosts treat instruments and effects differently (an effect cannot be loaded on a MIDI track
   # and an instrument cannot sit on an audio track in some hosts), so each gets its own entry. Hairball FX starts in FX mode.
+juce_add_binary_data(S87Fonts HEADER_NAME S87Fonts.h NAMESPACE s87fonts SOURCES assets/fonts/BarlowCondensed-SemiBold.ttf assets/fonts/BarlowCondensed-Bold.ttf assets/fonts/JetBrainsMono-Regular.ttf)
+set_target_properties(S87Fonts PROPERTIES POSITION_INDEPENDENT_CODE ON)
   function(hairball_plugin target product code is_synth categories formats fx)
     juce_add_plugin(${target}
+    ICON_BIG "${CMAKE_CURRENT_SOURCE_DIR}/packaging/icon/hairball-512.png" ICON_SMALL "${CMAKE_CURRENT_SOURCE_DIR}/packaging/icon/hairball-256.png"
       COMPANY_NAME "Studio 87"
       PLUGIN_MANUFACTURER_CODE Spkc
       PLUGIN_CODE ${code}
@@ -47,7 +50,7 @@ if(HAIRBALL_BUILD_PLUGIN)
     target_include_directories(${target} PRIVATE src)
     target_compile_definitions(${target} PUBLIC
       JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_VST3_CAN_REPLACE_VST2=0 JUCE_DISPLAY_SPLASH_SCREEN=0 HB_FX_BUILD=${fx})
-    target_link_libraries(${target} PRIVATE cat_ui juce::juce_audio_utils
+    target_link_libraries(${target} PRIVATE S87Fonts cat_ui juce::juce_audio_utils
       PUBLIC juce::juce_recommended_config_flags juce::juce_recommended_warning_flags)
   endfunction()
 

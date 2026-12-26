@@ -1,3 +1,4 @@
+#include "BrandHead.h"
 #include "PluginEditor.h"
 #include "Presets.h"
 #include "Studio87Link.h"
@@ -53,7 +54,7 @@ struct HairballEditor::Look : public juce::LookAndFeel_V4
         juce::AttributedString as; as.setJustification (juce::Justification::topLeft);
         const auto parts = juce::StringArray::fromLines (text);
         as.append (parts[0].toUpperCase() + (parts.size() > 1 ? "\n" : ""), labelFont (13.0f, true, 0.14f), col::blue);
-        if (parts.size() > 1) as.append (parts[1] + (parts.size() > 2 ? "\n" : ""), juce::Font (juce::FontOptions (13.0f)), col::ink);
+        if (parts.size() > 1) as.append (parts[1] + (parts.size() > 2 ? "\n" : ""), s87::words (13.0f), col::ink);
         if (parts.size() > 2) as.append (parts[2], monoFont (11.0f), col::inkDim);
         juce::TextLayout tl; tl.createLayout (as, maxW); return tl;
     }
@@ -146,7 +147,7 @@ struct HairballEditor::Content : public juce::Component
         catui::drawWoodCheeks (g, getLocalBounds(), L::cheek);
 
         // header
-        catui::drawCatHead (g, juce::Rectangle<float> ((float) f.brand.x, (float) f.brand.y, 38.0f, 38.0f), col::ink, col::panel);
+        drawBrandHead (g, juce::Rectangle<float> ((float) f.brand.x - 1.0f, (float) f.brand.y - 2.0f, 42.0f, 42.0f));
         const juce::String prod = proc.getName();
         g.setColour (col::ink); g.setFont (labelFont (31.0f, true, 0.12f)); g.drawText (prod.toUpperCase(), f.brand.x + 48, f.brand.y - 2, 220, 42, juce::Justification::centredLeft, false);
         const float nameW = juce::GlyphArrangement::getStringWidth (labelFont (31.0f, true, 0.12f), prod.toUpperCase());
@@ -174,12 +175,6 @@ struct HairballEditor::Content : public juce::Component
         // piano controls
         g.setColour (col::inkDim); g.setFont (labelFont (12.0f, false, 0.08f)); g.drawText ("OCTAVE", f.octBox.x, f.octBox.y + 2, 60, 14, juce::Justification::left, false);
         g.setColour (col::ink); g.setFont (labelFont (14.0f, true, 0.04f)); g.drawText (hb::fmt::noteName (piano.base), rc (f.octLbl).withX (f.octBox.x + 56).withWidth (60), juce::Justification::centredLeft, false);
-
-        // footer
-        g.setColour (col::line); g.drawHorizontalLine (f.footer.y, (float) f.footer.x, (float) (f.footer.x + f.footer.w));
-        g.setColour (col::inkDim); g.setFont (labelFont (12.5f, false, 0.06f));
-        g.drawText (juce::String ("Studio 87 \xc2\xb7 ") + proc.getName() + " v" + JucePlugin_VersionString, f.footer.x, f.footer.y + 6, 500, 16, juce::Justification::left, false);
-        g.drawText (juce::String ("Collects nothing. No network calls. Reports ") + juce::String (proc.getLatencySamples()) + " samples of latency.", f.footer.x + f.footer.w - 520, f.footer.y + 6, 520, 16, juce::Justification::right, false);
     }
 
     void mouseDoubleClick (const juce::MouseEvent& e) override

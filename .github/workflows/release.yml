@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Publish a pre-release with this tag (for example v0.1.0). Leave empty to only build.'
+        description: 'Publish a release with this tag (for example v0.1.0). Leave empty to only build.'
         required: false
         default: ''
 permissions:
@@ -50,7 +50,7 @@ jobs:
       - name: Stage files
         run: |
           mkdir -p stage/vst3
-          find build -type d -name "*.vst3" -print0 | while IFS= read -r -d '' v; do echo "VST3: $v"; cp -r "$v" "stage/vst3/"; done
+          find build -type d -path "*/Release/VST3/*.vst3" -print0 | while IFS= read -r -d '' v; do echo "VST3: $v"; cp -r "$v" "stage/vst3/"; done
           [ -d "stage/vst3/Hairball.vst3" ] && [ -d "stage/vst3/Hairball FX.vst3" ] || { echo "missing a VST3 bundle"; ls stage/vst3; exit 1; }
           exe=$(find build -name "*.exe" -path "*Standalone*" | head -1); echo "EXE: $exe"
           cp "$exe" "stage/$PRODUCT.exe"
@@ -61,6 +61,18 @@ jobs:
           iscc="/c/Program Files (x86)/Inno Setup 6/ISCC.exe"
           [ -f "$iscc" ] || { choco install innosetup -y --no-progress; }
           "$iscc" "//DName=$NAME" "//DProduct=$PRODUCT" "//DVersion=$ver" packaging/windows.iss
+      - name: Install it and load the installed plugin
+        timeout-minutes: 15
+        run: |
+          MSYS2_ARG_CONV_EXCL='*' "Output/$NAME-Setup.exe" /VERYSILENT /SUPPRESSMSGBOXES /NORESTART
+          p="/c/Program Files/Common Files/VST3/$PRODUCT.vst3"; find "$p" -type f
+          [ -f "$p/Contents/x86_64-win/$PRODUCT.vst3" ] || { echo "::error::the installer did not install the plugin"; exit 1; }
+          [ -f "/c/Program Files/Common Files/VST3/Hairball FX.vst3/Contents/x86_64-win/Hairball FX.vst3" ] || { echo "::error::Hairball FX is missing"; exit 1; }
+          curl -fsSL -o pv.zip https://github.com/Tracktion/pluginval/releases/download/v1.0.4/pluginval_Windows.zip
+          echo "c08e61ce3b96db41636f8ec7e76f4c7e2c13ebdac7fa1b5a1f52b4f32ec715ab  pv.zip" | sha256sum -c -
+          7z x -y pv.zip > /dev/null
+          set +e; ./pluginval.exe --strictness-level 5 --validate-in-process --skip-gui-tests --timeout-ms 120000 --validate "C:\\Program Files\\Common Files\\VST3\\$PRODUCT.vst3" 2>&1 | tee pv.log; code=${PIPESTATUS[0]}
+          tail -n 4 pv.log | while IFS= read -r l; do echo "::notice::${l:0:300}"; done; exit "$code"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: windows
@@ -84,9 +96,9 @@ jobs:
         run: |
           ver="${TAGIN:-$GITHUB_REF_NAME}"; ver="${ver#v}"; echo "$ver" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' || ver=0.0.1
           id="io.github.speakingcolors.$(echo "$NAME" | tr 'A-Z' 'a-z')"
-          a=$(find build -type d -name "*.app" | head -1)
+          a=$(ls -d build/*_artefacts/Release/Standalone/*.app | head -1)
           mkdir -p root/vst3 root/app root/doc
-          find build -type d -name "*.vst3" -print0 | while IFS= read -r -d '' v; do echo "VST3: $v"; cp -R "$v" root/vst3/; done
+          find build -type d -path "*/Release/VST3/*.vst3" -print0 | while IFS= read -r -d '' v; do echo "VST3: $v"; cp -R "$v" root/vst3/; done
           [ -d "root/vst3/Hairball.vst3" ] && [ -d "root/vst3/Hairball FX.vst3" ] || { echo "missing a VST3 bundle"; ls root/vst3; exit 1; }
           echo "APP: $a"
           osacompile -o "root/app/Uninstall $PRODUCT.app" packaging/macos-uninstall.applescript
@@ -99,7 +111,7 @@ jobs:
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: macos
-          path: "*.pkg"
+          path: "${{ env.NAME }}-macOS.pkg"
 
   linux-native:
     runs-on: ubuntu-24.04
@@ -112,7 +124,7 @@ jobs:
           cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
           cmake --build build --parallel 4
           mkdir -p tarroot out
-          find build -type d -name "*.vst3" -print0 | while IFS= read -r -d '' v; do echo "VST3: $v"; cp -r "$v" tarroot/; done
+          find build -type d -path "*/Release/VST3/*.vst3" -print0 | while IFS= read -r -d '' v; do echo "VST3: $v"; cp -r "$v" tarroot/; done
           [ -d "tarroot/Hairball.vst3" ] && [ -d "tarroot/Hairball FX.vst3" ] || { echo "missing a VST3 bundle"; ls tarroot; exit 1; }
           tar -C tarroot -czf "out/$NAME-linux-vst3.tar.gz" .
           mkdir -p app && cp "$(find build -path '*Standalone*' -type f -name "$PRODUCT" | head -1)" app/app
@@ -203,7 +215,7 @@ jobs:
           cp parts/windows/*.exe "$d/windows/"; cp parts/macos/*.pkg "$d/macos/"
           cp parts/linux-native/* parts/flatpak-*/* parts/linux-setup/* "$d/linux/"
           chmod +x "$d/linux/$NAME-Setup"      # artifacts lose this; zip keeps it, and so does extracting on Linux
-          cp parts/manual/*.pdf "$d/"; cp LICENSE "$d/"
+          cp parts/manual/*.pdf "$d/"; cp LICENSE LOGO.txt "$d/"
           cp packaging/INSTALL.txt "$d/INSTALL.txt"
           (cd "$d" && find . -type f ! -name SHA256SUMS | sort | xargs sha256sum > SHA256SUMS)
           zip -r "$d.zip" "$d"
@@ -222,5 +234,5 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if gh release view "$TAG" >/dev/null 2>&1; then gh release upload "$TAG" "$ZIP" --clobber; exit 0; fi
-          gh release create "$TAG" "$ZIP" --target "$GITHUB_SHA" --prerelease --title "$PRODUCT $TAG (test build)" --notes "Test build, not tuned by ear yet. Free and open source ($PRODUCT). One zip: installers for Windows (.exe), macOS (.pkg), Linux ($NAME-Setup, double click it), the PDF manual and INSTALL.txt. Everything works offline. SHA-256 sums are inside the zip."
+          if gh release view "$TAG" >/dev/null 2>&1; then gh release upload "$TAG" "$ZIP" --clobber; gh release edit "$TAG" --prerelease=false --latest --title "$PRODUCT $TAG" --notes-file release/NOTES.md; exit 0; fi
+          gh release create "$TAG" "$ZIP" --target "$GITHUB_SHA" --latest --title "$PRODUCT $TAG" --notes-file release/NOTES.md

@@ -5,7 +5,7 @@
 namespace hb::layout
 {
 struct R { int x, y, w, h; };
-constexpr int W = 1240, H = 926, cheek = 34;
+constexpr int W = 1240, H = 893, cheek = 34;
 struct Sec { const char* title; R r; };
 struct KnobPos { const char* id; R r; const char* group; };
 struct SegPos { const char* id; R label; R r; int n; };
